@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g fill="none" stroke="#fff" stroke-width="56" stroke-linecap="round" stroke-linejoin="round">
+    <!-- brow -->
+    <path d="M196 384C300 268 640 232 836 352"/>
+    <!-- eye -->
+    <path d="M196 516C330 364 620 356 836 492C660 632 350 644 196 516Z"/>
+    <!-- falcon's tear -->
+    <path d="M432 622C436 690 424 744 392 800"/>
+    <!-- falcon's cheek, ending in a curl -->
+    <path d="M556 616C596 716 668 792 760 788C868 780 872 644 776 644C716 644 700 700 724 724"/>
+  </g>
+  <circle cx="508" cy="502" r="62" fill="#fff"/>
+</svg>
