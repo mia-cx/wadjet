@@ -96,24 +96,41 @@ jobs:
     needs: version
     if: needs.version.outputs.release == 'true'
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 60 # Apple's notarization can queue
+    environment: release
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - name: Build the DMG
+      - name: Import the Developer ID certificate
+        env:
+          P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(uuidgen)"
+          base64 -d <<< "$P12" > "$RUNNER_TEMP/developer-id.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/developer-id.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          # lets codesign use the key without a password prompt
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/developer-id.p12"
+      - name: Build and notarize the DMG
         env:
           VERSION: ${{ needs.version.outputs.version }}
+          APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
         run: |
-          # CI has no signing identity, so run.sh falls back to ad-hoc —
-          # expected for alpha builds; testers install via "Open Anyway".
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" \
-            apps/macos/Resources/Info.plist
-          apps/macos/tools/dmg.sh
-          mv "apps/macos/build/Wadjet-$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' apps/macos/build/Wadjet.app/Contents/Info.plist).dmg" \
-             "Wadjet-$VERSION.dmg"
+          export APP_STORE_CONNECT_KEY_PATH="$RUNNER_TEMP/AuthKey_$APP_STORE_CONNECT_KEY_ID.p8"
+          printf '%s\n' "$APP_STORE_CONNECT_KEY" > "$APP_STORE_CONNECT_KEY_PATH"
+          apps/macos/tools/dist.sh dmg "$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          mv apps/macos/build/Wadjet-*.dmg "Wadjet-$VERSION.dmg"
       - name: Tag and publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -130,3 +147,25 @@ jobs:
           args=(--target "$GITHUB_SHA" --title "Wadjet $VERSION" --notes-file "$notes")
           [[ "$VERSION" == *-* ]] && args+=(--prerelease)
           gh release create "v$VERSION" "Wadjet-$VERSION.dmg" "${args[@]}"
+
+  # its own job, so a refused upload never holds back the DMG
+  testflight:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    runs-on: macos-26
+    timeout-minutes: 30
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+      - name: Upload to App Store Connect
+        env:
+          APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          export APP_STORE_CONNECT_KEY_PATH="$RUNNER_TEMP/AuthKey_$APP_STORE_CONNECT_KEY_ID.p8"
+          printf '%s\n' "$APP_STORE_CONNECT_KEY" > "$APP_STORE_CONNECT_KEY_PATH"
+          # the attempt keeps the build number rising when a run is retried
+          apps/macos/tools/dist.sh testflight "$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
