@@ -30,14 +30,12 @@ Screen Recording permission is required for Freeze Frame; grant it in
 System Settings > Privacy & Security > Screen & System Audio Recording (the
 permission alert has a shortcut to that pane) and trigger again.
 
-## Release builds
+## Release build
 
-    tools/dist.sh dmg <build-number>
-    tools/dist.sh testflight <build-number>
+    tools/dmg.sh
 
-`dmg` makes a notarized `build/Wadjet-<version>.dmg`. `testflight` uploads to
-App Store Connect, without the private lens patch. The script's header lists the
-keys and certificate they need. CI runs both when the release PR merges.
+Makes a notarized `build/Wadjet-<version>.dmg`. The script's header lists the key
+and certificate it needs. CI runs it when the release PR merges.
 
 ## Shortcuts
 

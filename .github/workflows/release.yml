@@ -129,7 +129,9 @@ jobs:
         run: |
           export APP_STORE_CONNECT_KEY_PATH="$RUNNER_TEMP/AuthKey_$APP_STORE_CONNECT_KEY_ID.p8"
           printf '%s\n' "$APP_STORE_CONNECT_KEY" > "$APP_STORE_CONNECT_KEY_PATH"
-          apps/macos/tools/dist.sh dmg "$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" \
+            apps/macos/Resources/Info.plist
+          apps/macos/tools/dmg.sh
           mv apps/macos/build/Wadjet-*.dmg "Wadjet-$VERSION.dmg"
       - name: Tag and publish the GitHub release
         env:
@@ -147,25 +149,3 @@ jobs:
           args=(--target "$GITHUB_SHA" --title "Wadjet $VERSION" --notes-file "$notes")
           [[ "$VERSION" == *-* ]] && args+=(--prerelease)
           gh release create "v$VERSION" "Wadjet-$VERSION.dmg" "${args[@]}"
-
-  # its own job, so a refused upload never holds back the DMG
-  testflight:
-    needs: version
-    if: needs.version.outputs.release == 'true'
-    runs-on: macos-26
-    timeout-minutes: 30
-    environment: release
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-      - name: Upload to App Store Connect
-        env:
-          APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
-          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-        run: |
-          export APP_STORE_CONNECT_KEY_PATH="$RUNNER_TEMP/AuthKey_$APP_STORE_CONNECT_KEY_ID.p8"
-          printf '%s\n' "$APP_STORE_CONNECT_KEY" > "$APP_STORE_CONNECT_KEY_PATH"
-          # the attempt keeps the build number rising when a run is retried
-          apps/macos/tools/dist.sh testflight "$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
