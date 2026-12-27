@@ -50,8 +50,9 @@ Not yet checked on a real Mac: anything that needs a capture, because Wadjet has
 - A resized window is scaled into the Recording's starting size, with bars where the shape changes.
 - MP4 resolution and fps are configurable (1920 px, 30 fps by default) with no length limit.
 - GIFs default to 960 px, 15 fps, a 60 s max, 128 colours, and ordered dithering, all configurable.
-- GIFs are encoded by ditherette's GPU encoder, not ffmpeg. GIF Recording is in v1 but waits for that encoder; TestFlight alphas ship without it.
-- The app is sandboxed so alphas can go through TestFlight; the store listing stays a public-release concern. Screenshots save to `~/Pictures/Wadjet` and Recordings to `~/Movies/Wadjet` by default; other folders are granted through a folder picker.
+- GIFs are encoded by ditherette's GPU encoder, not ffmpeg. GIF Recording is in v1 but waits for that encoder; alphas ship without it.
+- Wadjet ships only as a notarized DMG on GitHub, not through the App Store or TestFlight.
+- The app is sandboxed. Screenshots save to `~/Pictures/Wadjet` and Recordings to `~/Movies/Wadjet` by default; other folders are granted through a folder picker.
 - The selection lens keeps its private glass patch behind a build flag. With the flag off, the lens sits behind the toolbar icons so blur and tint never hide them.
 - A Recording goes straight to its Workflow. An optional Trim video Step opens a trim window first.
 - v1 Destinations are Wadjet Servers, Google Drive, Dropbox, OneDrive, S3-compatible storage, WebDAV, SFTP, and Custom `.sxcu` imports. Imgur and FTP are out.
@@ -60,7 +61,7 @@ Not yet checked on a real Mac: anything that needs a capture, because Wadjet has
 - wadjet ships a Wadjet Server like Caelestis's backend: one Hono codebase for Cloudflare (Worker, R2, D1), Docker (filesystem or S3, SQLite or Postgres), and a Helm chart.
 - v1 server auth is an API key plus an external IdP (Hecate). It serves a `.sxcu` and single-file deletion links so ShareX on Windows can share it.
 - The repo is a Turborepo: the macOS app and the server live under `apps/`, shared code under `packages/`. The Turborepo tooling arrives with the server.
-- `apps/macos` becomes an Xcode project, for the Settings window, other Apple platforms, and a possible Mac App Store build. Its UI-free core (Workflows, config, `.sxcu`, Destinations, history) is a testable library.
+- `apps/macos` becomes an Xcode project, for the Settings window and other Apple platforms. Its UI-free core (Workflows, config, `.sxcu`, Destinations, history) is a testable library.
 - The Mac app and the Wadjet Server get separate PRDs, joined by the protocol. The Swift protocol client is hand-written.
 - v1 builds in this order: Workflows, history, Recording, Wadjet Server uploads, then the other Destinations.
 - Shortcuts use the KeyboardShortcuts package for hotkeys and the Settings recorder.

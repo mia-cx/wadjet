@@ -30,17 +30,12 @@ Screen Recording permission is required for Freeze Frame; grant it in
 System Settings > Privacy & Security > Screen & System Audio Recording (the
 permission alert has a shortcut to that pane) and trigger again.
 
-## Store build
+## Release build
 
-    xcodebuild archive -project Wadjet.xcodeproj -scheme Wadjet -configuration Release \
-        -destination 'generic/platform=macOS' -archivePath build/Wadjet.xcarchive \
-        CODE_SIGN_IDENTITY="Apple Development"
-    xcodebuild -exportArchive -archivePath build/Wadjet.xcarchive \
-        -exportOptionsPlist ExportOptions.plist -exportPath build/export
+    tools/dmg.sh
 
-The archive builds without CLEAR_GLASS_PATCH, so the private lens patch is
-compiled out. Export needs Apple Distribution and Mac Installer Distribution
-certificates and a Mac App Store provisioning profile for `cx.mia.wadjet`.
+Makes a notarized `build/Wadjet-<version>.dmg`. The script's header lists the key
+and certificate it needs. CI runs it when the release PR merges.
 
 ## Shortcuts
 
